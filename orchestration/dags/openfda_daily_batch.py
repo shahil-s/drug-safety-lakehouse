@@ -1,12 +1,12 @@
 """Daily openFDA batch load (Cloud Composer / Airflow 2).
 
-Flow: pull reports received on the logical date → raw bucket → BigQuery raw table → dbt build.
+Flow: pull reports received on the logical date → raw file → BigQuery raw table → dbt build.
 
-openFDA publishes with a lag, so each run loads the window ending LAG_DAYS before the logical date.
+openFDA publishes with a lag, so each run loads the window ending 14 days before the logical date.
 Re-running a date is safe: every run gets a new ingest_id, and staging de-duplicates
-by report version.
+by report version. `dbt_build` runs only after `extract_to_raw` returns.
 
-Status: skeleton. Wire up the TODOs in Phase 2.
+Composer itself is not provisioned. This file is the job it will run.
 """
 
 from __future__ import annotations
@@ -15,8 +15,6 @@ from datetime import date, datetime, timedelta
 
 from airflow.decorators import dag, task
 from airflow.operators.bash import BashOperator
-
-LAG_DAYS = 14
 
 default_args = {
     "owner": "data-engineering",
@@ -38,17 +36,11 @@ def openfda_daily_batch():
     @task
     def extract_to_raw(ds: str | None = None) -> str:
         from drug_safe.config import Settings
-        from drug_safe.ingestion.cli import run
+        from drug_safe.ingestion.daily import load_daily
 
-        window = date.fromisoformat(ds) - timedelta(days=LAG_DAYS)
-        audit = run(window, window, max_records=None, settings=Settings.from_env())
-        if not audit.reconciled:
-            raise ValueError(f"Run {audit.run_id} did not reconcile record counts")
-        return audit.run_id
-
-    # TODO(phase 2): GCSToBigQueryOperator loading
-    #   {raw_bucket}/openfda/drug_event/.../ingest_id={run_id}/*.jsonl
-    #   into raw.openfda_adverse_events (WRITE_APPEND), then load the audit record.
+        if ds is None:
+            raise ValueError("the daily task requires a logical date")
+        return load_daily(date.fromisoformat(ds), Settings.from_env())
 
     dbt_build = BashOperator(
         task_id="dbt_build",
