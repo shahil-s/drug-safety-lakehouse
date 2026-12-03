@@ -66,6 +66,13 @@ def run(
     return audit
 
 
+def writer_for(settings: Settings) -> RowWriter | None:
+    """The BigQuery writer when `GCP_PROJECT` is set. Local runs pass `None`."""
+    if not settings.gcp_project:
+        return None
+    return BigQueryRowWriter(settings.gcp_project)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--start", type=date.fromisoformat, required=True)
@@ -75,8 +82,7 @@ def main() -> None:
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     settings = Settings.from_env()
-    row_writer = BigQueryRowWriter(settings.gcp_project) if settings.gcp_project else None
-    audit = run(args.start, args.end, args.max_records, settings, row_writer)
+    audit = run(args.start, args.end, args.max_records, settings, writer_for(settings))
     log.info(
         "run %s %s: expected=%s received=%s rejected=%s reconciled=%s",
         audit.run_id,
