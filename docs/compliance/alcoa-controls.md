@@ -1,6 +1,9 @@
 # ALCOA+ data integrity controls
 
 ALCOA+ is the data integrity framework used by FDA and MHRA to assess GxP records.
+This table was written for the frozen FAERS safety module. The same raw-zone and audit controls
+apply to commercial loads.
+
 This table maps each principle to the technical control that implements it in this platform.
 
 | Principle | Meaning | Control in this platform | Status |

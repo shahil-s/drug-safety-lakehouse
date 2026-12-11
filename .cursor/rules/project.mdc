@@ -1,17 +1,19 @@
 ---
-description: Standards for the drug-safety-lakehouse pharmacovigilance platform
+description: Standards for the Pharma Commercial Data Hub
 alwaysApply: true
 ---
 
 # Project context
-GxP-aligned pharmacovigilance data platform on GCP. Treat it like regulated production code.
+Pharma Commercial Data Hub on GCP for HCP 360, brand analytics, targeting, and a GenAI pre-call assistant. The openFDA FAERS ingestion, audit trail, and dbt staging are a frozen safety module. Do not add FAERS features except reusing the openFDA client for drug labels. Treat the platform like production code a consultancy would hand over.
 
 # Non-negotiables
 - The raw zone is append-only. Never write code that updates, deletes, or overwrites raw data.
 - Never silently drop records. Rejected records are counted and routed to a dead-letter location with a reason.
 - Every pipeline run writes an audit record (see `src/drug_safe/common/audit.py`).
-- No secrets, API keys, or service account key files in code. Read config from environment variables.
-- No real patient data. Only openFDA, ClinicalTrials.gov, and Synthea synthetic data.
+- No secrets, API keys, or service account key files in code. Read config from environment variables. Keys belong in Secret Manager.
+- No patient-level data. Public stand-ins only: CMS (Part D, Open Payments, NPPES), FDA NDC, openFDA drug labels, and the frozen openFDA FAERS extract. CRM activity is synthetic. ClinicalTrials.gov, Synthea, and PubMed are later, not current sources.
+- Do not provision Cloud Composer. Orchestration is Cloud Workflows and Cloud Run (ADR-0004). The Airflow DAG stays as a documented alternative.
+- New commercial sources are entries in `config/sources.yaml`, not new one-off loaders (ADR-0005).
 
 # Python
 - Python 3.12, type hints on public functions, `ruff` for lint and format (line length 100).
@@ -28,8 +30,8 @@ GxP-aligned pharmacovigilance data platform on GCP. Treat it like regulated prod
 - All infrastructure in `infra/terraform`. Least-privilege IAM: one service account per pipeline,
   dataset- or bucket-level roles, never project-level Editor/Owner.
 - Run `terraform fmt` before committing.
+- Partition and cluster warehouse tables. Set max-bytes-billed on queries. Dataflow, Dataproc, and Vertex AI endpoints run for demos only.
 
 # Working style
 - Explain non-obvious design choices in comments or an ADR in `docs/adr/`.
-- When asked to implement core logic (Dataflow pipeline, drug master matching, PHI masking,
-  signal metrics), explain the approach and trade-offs first so the author understands every line.
+- When asked to implement core logic (generic loader, HCP matching, policy-tag masking, scoring, the pre-call assistant), explain the approach and trade-offs first so the author understands every line.

@@ -2,7 +2,7 @@
 
 Docs: https://open.fda.gov/apis/drug/event/
 
-Design notes (good interview talking points):
+Design notes:
 - Pulls by `receivedate` window so loads are idempotent and easy to backfill.
 - Retries 429/5xx with exponential backoff; openFDA returns 404 when a query has no matches.
 - openFDA caps `skip` paging, so windows that are too large fail loudly

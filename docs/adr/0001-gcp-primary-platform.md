@@ -8,7 +8,9 @@ The platform needs streaming and batch ingestion, a governed warehouse, orchestr
 Many life-sciences companies run Databricks or Snowflake, often on AWS, so the design should avoid lock-in where practical.
 
 ## Decision
-Use GCP as the primary platform (Pub/Sub, Dataflow, Cloud Composer, BigQuery, Vertex AI).
+Use GCP as the primary platform (Pub/Sub, Dataflow, BigQuery, Vertex AI).
+ADR-0004 (proposed) revisits orchestration: Cloud Workflows and Cloud Run, not Cloud Composer.
+The Airflow DAG under `orchestration/dags/` stays as the alternative if Composer is ever justified.
 Keep the portable layers open:
 - **Storage format:** Apache Iceberg via BigLake, so tables are readable by Spark, Snowflake, or Databricks.
 - **Transformations:** dbt, which runs on BigQuery, Snowflake, and Databricks with minimal changes.

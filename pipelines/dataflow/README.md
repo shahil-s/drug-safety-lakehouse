@@ -1,6 +1,10 @@
-# Streaming pipeline (Phase 2)
+# Streaming pipeline (later FAERS design)
 
-**Build this one yourself.** It is the piece interviewers are most likely to dig into.
+**Status:** not built. Streaming FAERS is deferred. See `docs/roadmap.md` (Later).
+Commercial CRM streaming is [ADR-0008](../../docs/adr/0008-streaming-and-reverse-etl.md).
+The design below is the original FAERS path, kept for reference.
+
+## Original FAERS target
 
 ## Target design
 ```
@@ -12,7 +16,7 @@ Pub/Sub (openfda-adverse-events)
   → Per-window counts → audit.pipeline_runs
 ```
 
-## Questions to be ready for
+## Design questions
 - Why Beam/Dataflow over Cloud Functions? (Scale, windowing, exactly-once sinks, back-pressure)
 - How do you handle duplicates? (Raw keeps everything; staging de-duplicates. See ADR-0003)
 - What happens to a malformed message? (Dead-letter with reason; never silently dropped)

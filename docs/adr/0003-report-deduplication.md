@@ -21,3 +21,5 @@ API pulls and quarterly files. Counting duplicates would inflate safety signals.
 
 ## Consequences
 Signal counts reflect unique cases. Full version history stays available in raw for audit.
+
+This rule applies to the frozen FAERS safety module. Commercial masters use their own keys (ADR-0007).
