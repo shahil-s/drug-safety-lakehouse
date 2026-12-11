@@ -1,5 +1,9 @@
 # Validation plan (lightweight, GAMP 5 style)
 
+Written for the frozen FAERS safety module. The commercial hub keeps the same raw-zone, audit, and
+change-control rules. URS-05 (masking) is planned for HCP contact fields, not for patient data.
+This project does not hold patient-level records.
+
 A risk-based validation approach adapted for a portfolio project. In a real company this would be
 reviewed and signed by Quality Assurance.
 
