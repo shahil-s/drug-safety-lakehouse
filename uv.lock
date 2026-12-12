@@ -773,6 +773,7 @@ name = "drug-safety-lakehouse"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "pyyaml" },
     { name = "requests" },
 ]
 
@@ -799,6 +800,7 @@ dev = [
 requires-dist = [
     { name = "google-cloud-bigquery", marker = "extra == 'gcp'", specifier = ">=3.25" },
     { name = "google-cloud-storage", marker = "extra == 'gcp'", specifier = ">=2.18" },
+    { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "requests", specifier = ">=2.32" },
 ]
 provides-extras = ["gcp"]

@@ -1,0 +1,9 @@
+# Commercial sources. The openFDA adverse-event client is not listed here.
+sources:
+  - name: fda_ndc_product
+    loader: delimited_file
+    url: https://www.accessdata.fda.gov/cder/ndctext.zip
+    filename: product.txt
+    format: tsv
+    delimiter: "\t"
+    required_field: PRODUCTNDC
