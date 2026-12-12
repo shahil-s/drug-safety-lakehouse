@@ -13,7 +13,7 @@ Each phase ends with something demo-able and documented.
 - [ ] Cost controls: budget alert, labels, max-bytes-billed
 
 ## Phase 2: Commercial ingestion, containers and orchestration
-- [ ] config/sources.yaml + generic loader (NPPES, Part D prescribers, Part D spending, Open Payments, NDC directory, openFDA labels)
+- [ ] config/sources.yaml + generic loader (NPPES, Part D prescribers, Part D spending, Open Payments, NDC directory, openFDA labels). The NDC product file is fetched and landed; the other sources are not.
 - [ ] Event-driven file loads: raw bucket → Eventarc → Cloud Run function → BigQuery raw
 - [ ] Dockerfile; image in Artifact Registry; ingestion as Cloud Run jobs
 - [ ] Cloud Workflows: ingest → load → dbt build, retries and alerts; Cloud Scheduler trigger
