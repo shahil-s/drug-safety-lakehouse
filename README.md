@@ -4,9 +4,9 @@
 
 > Portfolio project. Public CMS, NPPES, FDA, and openFDA data, plus synthetic CRM events. No patient-level data.
 >
-> In the repo now: Terraform for the dev lakehouse (buckets, datasets, service accounts, Pub/Sub and a dead-letter topic, resource labels), the openFDA FAERS client, checksummed raw files, an audit row per run, a streaming insert from local or `gs://` JSONL into BigQuery, dbt staging for FAERS, CI, and an Airflow DAG that is not scheduled. ADRs 0004–0010 record the commercial design and are not built.
+> In the repo now: Terraform for the dev lakehouse (buckets, datasets, service accounts, Pub/Sub and a dead-letter topic, resource labels), the openFDA FAERS client, checksummed raw files, an audit row per run, a streaming insert from local or `gs://` JSONL into BigQuery, a fetch that lands the FDA NDC product file from `config/sources.yaml`, dbt staging for FAERS, CI, and an Airflow DAG that is not scheduled. ADRs 0004–0010 record the rest of the commercial design and are not built.
 >
-> Not in the repo: a billing budget alert, max-bytes-billed, Cloud Composer, and every commercial phase from source config through the assistant.
+> Not in the repo: a billing budget alert, max-bytes-billed, Cloud Composer, and the commercial work after the NDC product fetch (other sources, orchestration, marts, and the assistant).
 >
 > Current status is in [`docs/roadmap.md`](docs/roadmap.md).
 
@@ -22,7 +22,7 @@ The openFDA FAERS ingestion, audit trail, and dbt staging stay as a frozen safet
 
 ## Architecture
 
-Commercial sources are designed and not built. The diagram is the target. What runs today is the FAERS batch path into the same raw, staging, and audit datasets, plus the Airflow DAG as an alternative scheduler that is not deployed.
+The diagram is the target. What runs today is the FAERS batch path into the same raw, staging, and audit datasets, a fetch that lands the FDA NDC product file from `config/sources.yaml`, and the Airflow DAG as an alternative scheduler that is not deployed.
 
 ```mermaid
 flowchart TB
@@ -106,8 +106,8 @@ Limits: Part D covers Medicare only. The CMS files used here are annual. CMS sup
 
 | Path | What lives there |
 |---|---|
-| `src/drug_safe/` | Python package: FAERS ingestion, audit logging, shared config. The generic loader will live here. |
-| `config/sources.yaml` | Planned. Source registry read by the generic loader. |
+| `src/drug_safe/` | Python package: FAERS ingestion, the NDC zip fetch, delimited file landing, audit logging, shared config. |
+| `config/sources.yaml` | Source registry. The NDC fetch reads `fda_ndc_product`. |
 | `pipelines/dataflow/` | Notes for a Beam pipeline. The FAERS streaming design is later; commercial CRM streaming is ADR-0008. |
 | `pipelines/spark/` | Planned. Local PySpark, then Dataproc Serverless, for large CMS files. |
 | `orchestration/dags/` | Airflow DAG for the FAERS daily load. Alternative scheduler, not deployed. |
@@ -133,7 +133,7 @@ Limits: Part D covers Medicare only. The CMS files used here are annual. CMS sup
 | Lakehouse foundation | Terraform: raw and curated buckets, raw / staging / curated / audit datasets, FAERS raw table, audit table, Pub/Sub topic and dead-letter, two service accounts, labels | Prod environment, policy tags, Secret Manager, Dataplex |
 | FAERS safety module | Client, raw JSONL writer, JSONL load from a local path or a `gs://` object into BigQuery, audit row, dbt staging | Frozen. Quarterly files, streaming FAERS, and signal detection are later |
 | Orchestration | Airflow DAG, not scheduled | Cloud Scheduler, Workflows, Cloud Run jobs |
-| Commercial data | — | `config/sources.yaml`, generic loader, Eventarc file loads, Spark on large files |
+| Commercial data | NDC `product.txt` fetched from `config/sources.yaml` and landed unchanged, with one audit row | Other sources, Eventarc file loads, Spark on large files |
 | Master data and marts | — | HCP 360, product master, brand and segment marts |
 | Engagement | Pub/Sub topic from the FAERS design, unused | Synthetic CRM stream, Beam, reverse ETL |
 | ML and assistant | — | BigQuery ML, Vertex AI Pipelines, pre-call assistant |
