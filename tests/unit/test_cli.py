@@ -1,8 +1,8 @@
 from datetime import date
 
 from drug_safe.config import Settings
-from drug_safe.ingestion.bq_append import AUDIT_TABLE, RAW_TABLE
-from drug_safe.ingestion.cli import run
+from drug_safe.ingestion.bq_append import AUDIT_TABLE, RAW_TABLE, GcsObjectReader
+from drug_safe.ingestion.cli import reader_for, run
 from drug_safe.ingestion.openfda_client import Page
 
 
@@ -46,3 +46,27 @@ def test_run_appends_written_rows_when_a_writer_is_passed(tmp_path):
     assert audit_row["reconciled"] is True
     assert audit.reconciled is True
     assert audit.status == "SUCCEEDED"
+
+
+def test_reader_for_bucket_returns_a_gcs_reader():
+    settings = Settings(
+        env="dev",
+        gcp_project="demo",
+        raw_root="gs://bucket/raw",
+        openfda_api_key=None,
+        actor="test",
+    )
+
+    assert isinstance(reader_for(settings), GcsObjectReader)
+
+
+def test_reader_for_local_root_returns_none(tmp_path):
+    settings = Settings(
+        env="dev",
+        gcp_project=None,
+        raw_root=str(tmp_path),
+        openfda_api_key=None,
+        actor="test",
+    )
+
+    assert reader_for(settings) is None

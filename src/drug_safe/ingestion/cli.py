@@ -1,7 +1,8 @@
 """Command line entry point: pull openFDA adverse events for a date window into the raw zone.
 
 When `GCP_PROJECT` is set, the written JSONL files are appended to BigQuery.
-Without it, the command only writes the local raw files and the local audit log.
+A `gs://` raw root is read back from the bucket. Without a project, the command
+only writes the raw files and the local audit log.
 
 Example:
     python -m drug_safe.ingestion.cli --start 2024-01-01 --end 2024-01-01 --max-records 500
@@ -16,7 +17,13 @@ from pathlib import Path
 
 from drug_safe.common.audit import AuditLogger, AuditRecord
 from drug_safe.config import Settings
-from drug_safe.ingestion.bq_append import BigQueryRowWriter, RowWriter, append_run
+from drug_safe.ingestion.bq_append import (
+    BigQueryRowWriter,
+    GcsObjectReader,
+    ObjectReader,
+    RowWriter,
+    append_run,
+)
 from drug_safe.ingestion.openfda_client import OpenFDAClient
 from drug_safe.ingestion.raw_writer import RawWriter
 
@@ -57,7 +64,7 @@ def run(
             audit.records_expected = 0
         audit.finish("SUCCEEDED")
         if row_writer is not None:
-            append_run(audit, row_writer)
+            append_run(audit, row_writer, reader_for(settings))
     except Exception as exc:  # record the failure, then re-raise
         audit.finish("FAILED", error=repr(exc))
         raise
@@ -71,6 +78,13 @@ def writer_for(settings: Settings) -> RowWriter | None:
     if not settings.gcp_project:
         return None
     return BigQueryRowWriter(settings.gcp_project)
+
+
+def reader_for(settings: Settings) -> ObjectReader | None:
+    """A GCS reader when raw files live in a bucket. Local runs use the default."""
+    if settings.raw_root.startswith("gs://"):
+        return GcsObjectReader()
+    return None
 
 
 def main() -> None:

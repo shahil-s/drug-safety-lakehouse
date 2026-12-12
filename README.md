@@ -4,9 +4,9 @@
 
 > Portfolio project. Public CMS, NPPES, FDA, and openFDA data, plus synthetic CRM events. No patient-level data.
 >
-> In the repo now: Terraform for the dev lakehouse (buckets, datasets, service accounts, Pub/Sub and a dead-letter topic, resource labels), the openFDA FAERS client, checksummed raw files, an audit row per run, a streaming insert from local JSONL into BigQuery, dbt staging for FAERS, CI, and an Airflow DAG that is not scheduled. ADRs 0004–0010 record the commercial design and are not built.
+> In the repo now: Terraform for the dev lakehouse (buckets, datasets, service accounts, Pub/Sub and a dead-letter topic, resource labels), the openFDA FAERS client, checksummed raw files, an audit row per run, a streaming insert from local or `gs://` JSONL into BigQuery, dbt staging for FAERS, CI, and an Airflow DAG that is not scheduled. ADRs 0004–0010 record the commercial design and are not built.
 >
-> Not in the repo: a GCS-to-BigQuery load (the loader refuses `gs://` paths), a billing budget alert, max-bytes-billed, Cloud Composer, and every commercial phase from source config through the assistant.
+> Not in the repo: a billing budget alert, max-bytes-billed, Cloud Composer, and every commercial phase from source config through the assistant.
 >
 > Current status is in [`docs/roadmap.md`](docs/roadmap.md).
 
@@ -131,7 +131,7 @@ Limits: Part D covers Medicare only. The CMS files used here are annual. CMS sup
 | Area | In the repo now | Planned |
 |---|---|---|
 | Lakehouse foundation | Terraform: raw and curated buckets, raw / staging / curated / audit datasets, FAERS raw table, audit table, Pub/Sub topic and dead-letter, two service accounts, labels | Prod environment, policy tags, Secret Manager, Dataplex |
-| FAERS safety module | Client, raw JSONL writer, local-file load into BigQuery, audit row, dbt staging | Frozen. Quarterly files, streaming FAERS, and signal detection are later |
+| FAERS safety module | Client, raw JSONL writer, JSONL load from a local path or a `gs://` object into BigQuery, audit row, dbt staging | Frozen. Quarterly files, streaming FAERS, and signal detection are later |
 | Orchestration | Airflow DAG, not scheduled | Cloud Scheduler, Workflows, Cloud Run jobs |
 | Commercial data | — | `config/sources.yaml`, generic loader, Eventarc file loads, Spark on large files |
 | Master data and marts | — | HCP 360, product master, brand and segment marts |

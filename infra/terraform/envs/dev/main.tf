@@ -156,10 +156,19 @@ resource "google_service_account" "dbt" {
   display_name = "dbt transformations (${var.env})"
 }
 
-# Ingestion can CREATE raw objects but not delete or overwrite them.
+# Ingestion can create raw objects. It cannot delete them. The writer refuses
+# to replace an existing object (if_generation_match = 0).
 resource "google_storage_bucket_iam_member" "ingestion_raw_create" {
   bucket = module.raw_bucket.name
   role   = "roles/storage.objectCreator"
+  member = "serviceAccount:${google_service_account.ingestion.email}"
+}
+
+# Read is required to load an object that is already in the bucket.
+# objectViewer does not grant delete.
+resource "google_storage_bucket_iam_member" "ingestion_raw_viewer" {
+  bucket = module.raw_bucket.name
+  role   = "roles/storage.objectViewer"
   member = "serviceAccount:${google_service_account.ingestion.email}"
 }
 
