@@ -7,7 +7,7 @@ Each phase ends with something demo-able and documented.
 - [x] Terraform: buckets (raw/curated), BigQuery datasets per layer, service accounts, Pub/Sub topic + DLQ
 - [x] openFDA client with paging, retries, checksums and audit records
 - [x] Audit table (expected / received / rejected counts, reconciliation)
-- [ ] Load raw files from GCS into BigQuery raw with an audit row per load
+- [x] Load raw files from GCS into BigQuery raw with an audit row per load
 - [x] dbt staging for FAERS (reports, drugs, reactions) with version de-duplication
 - [x] CI: ruff, pytest, dbt parse, terraform fmt/validate, secret scan
 - [ ] Cost controls: budget alert, labels, max-bytes-billed
