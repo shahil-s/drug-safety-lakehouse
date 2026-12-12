@@ -1,37 +1,59 @@
 ---
-description: Standards for the Pharma Commercial Data Hub
+description: Core standards for the Pharma Commercial Data Hub
 alwaysApply: true
 ---
 
 # Project context
-Pharma Commercial Data Hub on GCP for HCP 360, brand analytics, targeting, and a GenAI pre-call assistant. The openFDA FAERS ingestion, audit trail, and dbt staging are a frozen safety module. Do not add FAERS features except reusing the openFDA client for drug labels. Treat the platform like production code a consultancy would hand over.
+Pharma Commercial Data Hub on GCP: HCP 360, brand analytics, targeting, and a GenAI pre-call
+assistant. The openFDA FAERS ingestion, audit trail, and dbt staging are a frozen safety module.
+Do not add FAERS features, except reusing the openFDA client for drug labels. Treat this as
+production code a consultancy would hand over to a client.
 
 # Non-negotiables
-- The raw zone is append-only. Never write code that updates, deletes, or overwrites raw data.
-- Never silently drop records. Rejected records are counted and routed to a dead-letter location with a reason.
+- The raw zone is append-only. Never update, delete, or overwrite raw data.
+- Never silently drop records. Count rejected records and route them to a dead-letter location
+  with a reason.
+- Every pipeline is idempotent: rerunning the same run or date gives the same result
+  (MERGE on a key or partition overwrite in curated; no blind appends outside raw).
 - Every pipeline run writes an audit record (see `src/drug_safe/common/audit.py`).
-- No secrets, API keys, or service account key files in code. Read config from environment variables. Keys belong in Secret Manager.
-- No patient-level data. Public stand-ins only: CMS (Part D, Open Payments, NPPES), FDA NDC, openFDA drug labels, and the frozen openFDA FAERS extract. CRM activity is synthetic. ClinicalTrials.gov, Synthea, and PubMed are later, not current sources.
-- Do not provision Cloud Composer. Orchestration is Cloud Workflows and Cloud Run (ADR-0004). The Airflow DAG stays as a documented alternative.
-- New commercial sources are entries in `config/sources.yaml`, not new one-off loaders (ADR-0005).
+- No secrets, API keys, or service account key files in code or committed config. Read config
+  from environment variables; secrets live in Secret Manager.
+- No PHI or patient-identifiable data. Public stand-ins only: CMS (Part D, Open Payments, NPPES),
+  FDA NDC Directory, openFDA drug labels, and the frozen openFDA FAERS extract. CRM activity is
+  synthetic. ClinicalTrials.gov, Synthea, and PubMed come later, not now.
+- Do not provision Cloud Composer. Orchestration is Cloud Workflows + Cloud Run (ADR-0004).
+  The Airflow DAG stays as a documented alternative.
+- New commercial sources are entries in `config/sources.yaml`, not new one-off loaders
+  (ADR-0005). A source-specific handler is allowed only for logic config can't express;
+  explain why in the PR.
+- Identifiers (NPI, NDC, labeler code, ZIP) are strings, never integers. Normalize NDCs to
+  11-digit 5-4-2 before joining.
 
-# Python
-- Python 3.12, type hints on public functions, `ruff` for lint and format (line length 100).
-- Keep I/O at the edges; put logic in small pure functions that are easy to unit test.
-- Every new behavior gets a pytest test. Tests must not call real APIs or GCP; inject fakes.
+# Safety: commands that need my approval
+Never run these without asking first: `terraform apply` or `destroy`, `gcloud ... delete`,
+`bq rm`, `gsutil rm`/`gcloud storage rm`, `git push`, `git push --force`, anything that creates
+paid resources, or deleting files. Read-only and local commands are fine.
 
-# dbt
-- Layering: `base_` (ephemeral) → `stg_<source>__<entity>` → curated `dim_`, `fct_`, `mart_`.
-- Staging: rename, cast, de-duplicate only. Business logic belongs in curated.
-- Every model has a description and a primary key tested with `unique` and `not_null`.
-- BigQuery SQL, lowercase keywords, CTEs over subqueries.
+# Scope discipline
+- Work on the current ticket only. Don't refactor or reformat unrelated files; note follow-ups
+  instead.
+- Don't add new dependencies without asking. If one is approved, pin it in `pyproject.toml`.
+- Never edit an accepted ADR. Write a new one that supersedes it.
+- Don't invent source column names or API fields. Check the source docs or a sample file; if
+  unsure, ask.
 
-# Terraform
-- All infrastructure in `infra/terraform`. Least-privilege IAM: one service account per pipeline,
-  dataset- or bucket-level roles, never project-level Editor/Owner.
-- Run `terraform fmt` before committing.
-- Partition and cluster warehouse tables. Set max-bytes-billed on queries. Dataflow, Dataproc, and Vertex AI endpoints run for demos only.
+# Definition of done (run before saying a task is finished)
+1. `ruff check . && ruff format --check .`
+2. `pytest` (all tests, not just new ones)
+3. `dbt parse` (and `dbt build --select state:modified+` when a CI dataset exists)
+4. `terraform fmt -check && terraform validate` if `infra/` changed
+5. Docs updated if behavior changed (README, `docs/`, model descriptions)
+Report what you ran and the results. Don't claim tests pass unless you ran them.
 
 # Working style
-- Explain non-obvious design choices in comments or an ADR in `docs/adr/`.
-- When asked to implement core logic (generic loader, HCP matching, policy-tag masking, scoring, the pre-call assistant), explain the approach and trade-offs first so the author understands every line.
+- For core logic (generic loader, HCP matching, NDC crosswalk, policy-tag masking, scoring,
+  the pre-call assistant), explain the approach and trade-offs and wait for my OK before
+  writing code, so I understand every line.
+- Explain non-obvious choices in comments or an ADR in `docs/adr/`.
+- Commits: one logical change each, code and its tests together, message starts with the Jira
+  key (`DSL-31 Add NDC normalization`). Propose commits; I make them.
