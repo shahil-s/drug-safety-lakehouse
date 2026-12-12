@@ -1,0 +1,17 @@
+---
+description: Terraform and GCP infrastructure standards
+globs: infra/**/*.tf,infra/**/*.tfvars
+alwaysApply: false
+---
+
+# Terraform
+- All infrastructure lives in `infra/terraform`. No resources created by hand or with gcloud.
+- Least-privilege IAM: one service account per pipeline, dataset- or bucket-level roles,
+  never project-level Editor/Owner.
+- Every resource gets labels: `project`, `env`, `component`, `cost_center = "demo"`.
+- Partition and cluster warehouse tables. Buckets use uniform bucket-level access and lifecycle
+  rules.
+- Dataflow, Dataproc, and Vertex AI endpoints are for demos only: disabled by default via a
+  variable, and torn down after use.
+- Run `terraform fmt` and `terraform validate`; show `terraform plan` output for review.
+  Never run `apply` yourself.

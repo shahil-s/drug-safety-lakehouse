@@ -1,0 +1,17 @@
+---
+description: dbt standards
+globs: dbt/**/*.sql,dbt/**/*.yml
+alwaysApply: false
+---
+
+# dbt
+- Layering: `base_` (ephemeral) → `stg_<source>__<entity>` → curated `dim_`, `fct_`, `mart_`.
+- Staging: rename, cast, de-duplicate only. Business logic belongs in curated.
+- Every model has a description, and its primary key is tested with `unique` and `not_null`.
+  Add `relationships` tests for foreign keys and `accepted_values` for status/category columns.
+- Every source has `loaded_at_field` and freshness thresholds.
+- Incremental models declare `unique_key` and an `incremental_strategy` (prefer `merge`).
+  Curated marts used by dashboards have contracts enforced.
+- Partition and cluster large models in config.
+- BigQuery SQL, lowercase keywords, CTEs over subqueries, one `final` CTE at the end,
+  no `select *` in curated models.

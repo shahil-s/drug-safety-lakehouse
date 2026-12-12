@@ -1,0 +1,26 @@
+---
+description: Python standards
+globs: src/**/*.py,tests/**/*.py
+alwaysApply: false
+---
+
+# Python
+- Python 3.12. Type hints on public functions. `ruff` for lint and format (line length 100).
+- Keep I/O at the edges; put logic in small pure functions that are easy to unit test.
+- Use `@dataclass(frozen=True)` for config and records; mutable dataclasses only for state
+  that changes during a run (e.g. run status).
+- Use `logging` with structured context (run_id, source), never `print`.
+- HTTP calls always have a timeout and retry with backoff on 429/5xx; never retry on 4xx
+  other than 429.
+- Raise specific exceptions with clear messages; never use a bare `except:` or swallow errors.
+- BigQuery jobs set `maximum_bytes_billed` and use query parameters, never string-formatted SQL.
+
+# Tests
+- Every new behavior gets a pytest test in the same commit. Bug fixes start with a failing
+  test that reproduces the bug.
+- Tests never call real APIs or GCP: inject fakes, use saved fixtures in `tests/fixtures/`,
+  or `pytest-mock`.
+- Cover the happy path, edge cases (empty, None, boundaries), and bad input. Use
+  `pytest.mark.parametrize` for format variants.
+- Name tests `test_<function>_<scenario>_<expected>`.
+- List the edge cases you plan to test before writing the tests.
